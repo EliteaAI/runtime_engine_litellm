@@ -19,6 +19,7 @@
 
 import os
 import pathlib
+import shutil
 import subprocess
 
 import yaml  # pylint: disable=E0401
@@ -30,6 +31,7 @@ from pylon.core.tools import process  # pylint: disable=E0611,E0401
 from ..tools.watcher import ProcessWatcher
 
 RESPONSES_API_MIN_OUTPUT_TOKENS = "16"
+PROXY_HOOK_PATH = pathlib.Path(__file__).parent.parent.joinpath("proxy_hooks", "provider_reach.py")
 
 
 class Method:  # pylint: disable=E1101,R0903,W0201
@@ -115,6 +117,7 @@ class Method:  # pylint: disable=E1101,R0903,W0201
             "litellm_settings": {
                 "drop_params": True,
                 "modify_params": True,
+                "callbacks": ["provider_reach.provider_reach"],
             },
             "environment_variables": {
                 "MAX_IN_MEMORY_QUEUE_FLUSH_COUNT": "5000",
@@ -135,6 +138,8 @@ class Method:  # pylint: disable=E1101,R0903,W0201
         #
         with open(config_path, "w", encoding="utf-8") as file:
             yaml.dump(target_config, file)
+        #
+        shutil.copyfile(PROXY_HOOK_PATH, os.path.join(config["base_path"], PROXY_HOOK_PATH.name))
         #
         target_env["CONFIG_FILE_PATH"] = config_path
         #
